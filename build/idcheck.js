@@ -1,0 +1,16 @@
+const fs = require('fs');
+const html = fs.readFileSync('index.html', 'utf8');
+const js = fs.readFileSync('app.js', 'utf8');
+const ids = new Set();
+const re = /id="([^"]+)"/g;
+let m;
+while ((m = re.exec(html))) ids.add(m[1]);
+const refs = new Set();
+const re2 = /\$\('([^']+)'\)/g;
+while ((m = re2.exec(js))) refs.add(m[1]);
+const missing = [...refs].filter((r) =&gt; !ids.has(r));
+const panelRefs = [...refs].filter((r) =&gt; r.startsWith('p-'));
+console.log('html ids: ' + ids.size + ', js refs: ' + refs.size);
+console.log('MISSING: ' + (missing.length ? missing.join(', ') : 'none'));
+const unused = [...ids].filter((i) =&gt; !refs.has(i));
+console.log('html ids never referenced (ok if structural): ' + unused.join(', '));

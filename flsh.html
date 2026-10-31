@@ -1,0 +1,828 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flash USDT factory</title>
+<style>
+  :root { color-scheme: dark; --bg:#0b1220; --card:#111827; --line:#1f2937; --fg:#e5e7eb; --dim:#9ca3af; --blue:#3b82f6; --green:#22c55e; --red:#f87171; --amber:#fcd34d; }
+  * { box-sizing: border-box; }
+  body { margin:0; padding:22px 18px 40px; background:var(--bg); color:var(--fg);
+         font-family: ui-sans-serif, system-ui, -apple-system, sans-serif; font-size:13px; line-height:1.5; }
+  .wrap { max-width:760px; margin:0 auto; }
+  h1 { font-size:16px; font-weight:500; margin:0; letter-spacing:-0.01em; }
+  .sub { font-size:11px; color:var(--dim); margin-top:2px; }
+  .topbar { display:flex; align-items:flex-start; justify-content:space-between; gap:14px; flex-wrap:wrap; margin-bottom:16px; }
+  .walletbox { display:flex; align-items:center; gap:8px; }
+  #pill { font-size:11px; padding:6px 11px; border-radius:999px; background:var(--line); color:var(--dim); white-space:nowrap; }
+  #pill.on { background:#14532d; color:#86efac; }
+  #netPill { font-size:11px; padding:6px 11px; border-radius:999px; background:#1e3a5f; color:#93c5fd; }
+  .tabs { display:flex; gap:2px; border-bottom:1px solid var(--line); margin-bottom:16px; overflow-x:auto; }
+  .tab { font:inherit; font-size:12px; padding:9px 14px; background:none; border:0; border-bottom:2px solid transparent;
+         color:var(--dim); cursor:pointer; white-space:nowrap; }
+  .tab.active { color:var(--fg); border-bottom-color:var(--blue); }
+  .panel { display:none; }
+  .panel.active { display:block; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:9px; padding:15px; margin-bottom:12px; }
+  .card.flat { background:var(--bg); }
+  .lbl { font-size:11px; color:var(--dim); margin-bottom:9px; text-transform:none; }
+  .row2 { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .row3 { display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; }
+  .row4 { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; }
+  @media (max-width:560px) { .row2,.row3,.row4 { grid-template-columns:1fr 1fr; } }
+  label { display:block; }
+  span.sm { display:block; font-size:10.5px; color:var(--dim); margin-bottom:3px; }
+  input, select, textarea { width:100%; font:inherit; font-size:12px; padding:8px; border-radius:6px;
+    background:#0b1220; color:var(--fg); border:1px solid #374151; }
+  input:focus, select:focus, textarea:focus { outline:none; border-color:var(--blue); }
+  textarea { resize:vertical; font-family:ui-monospace, monospace; font-size:11px; line-height:1.6; }
+  button { font:inherit; font-size:12px; padding:9px 15px; border-radius:6px; border:0; background:var(--blue); color:#fff; cursor:pointer; }
+  button:hover { filter:brightness(1.1); }
+  button:disabled { opacity:.45; cursor:not-allowed; filter:none; }
+  button.ghost { background:transparent; color:var(--fg); border:1px solid #374151; font-size:11.5px; padding:8px 12px; }
+  button.green { background:var(--green); color:#052e16; }
+  button.amber { background:#d97706; color:#1c1917; }
+  button.tiny { font-size:10.5px; padding:4px 8px; border-radius:4px; }
+  .note { font-size:10.5px; color:#6b7280; margin-top:7px; line-height:1.55; }
+  .warn { font-size:10.5px; color:var(--amber); margin-top:7px; line-height:1.55; }
+  #banner { display:none; font-size:11.5px; padding:11px 13px; border-radius:7px; background:#422006; color:var(--amber); margin-bottom:14px; }
+  .metrics { display:grid; grid-template-columns:repeat(4,1fr); gap:9px; margin-bottom:12px; }
+  @media (max-width:560px) { .metrics { grid-template-columns:1fr 1fr; } }
+  .metric { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:11px 12px; }
+  .metric .k { font-size:10px; color:var(--dim); }
+  .metric .v { font-size:16px; font-weight:500; margin-top:3px; word-break:break-all; }
+  #log { font-family:ui-monospace, monospace; font-size:10.5px; line-height:1.75; color:var(--dim); min-height:60px; max-height:230px; overflow:auto; }
+  .mono { font-family:ui-monospace, monospace; font-size:10.5px; word-break:break-all; color:var(--dim); white-space:pre-wrap; }
+  table { width:100%; border-collapse:collapse; font-size:11px; }
+  th { text-align:left; font-weight:400; color:var(--dim); font-size:10px; padding:5px 6px; border-bottom:1px solid var(--line); }
+  td { padding:5px 6px; border-bottom:1px solid #161f2e; font-family:ui-monospace, monospace; font-size:10.5px; }
+  pre { font-family:ui-monospace, monospace; font-size:10.5px; line-height:1.55; color:#d1d5db; overflow:auto; margin:10px 0 0; max-height:320px; white-space:pre; }
+  summary { font-size:11.5px; color:var(--dim); cursor:pointer; }
+  .divider { height:1px; background:var(--line); margin:13px 0; }
+  .btnrow { display:flex; gap:8px; flex-wrap:wrap; margin-top:12px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="topbar">
+    <div>
+      <h1>Flash USDT factory</h1>
+      <div class="sub">deploy · mint · pool · wallets · batches · lock</div>
+    </div>
+    <div class="walletbox">
+      <span id="netPill">bsc</span>
+      <span id="pill">no wallet</span>
+      <button id="btnConnect" class="tiny">connect</button>
+    </div>
+  </div>
+
+  <div id="banner"></div>
+
+  <div class="metrics">
+    <div class="metric"><div class="k">gas balance</div><div class="v" id="mBal">—</div></div>
+    <div class="metric"><div class="k">token supply</div><div class="v" id="mSupply">—</div></div>
+    <div class="metric"><div class="k">pool bnb</div><div class="v" id="mPool">—</div></div>
+    <div class="metric"><div class="k">your tokens</div><div class="v" id="mHold">—</div></div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" data-p="deploy">deploy</button>
+    <button class="tab" data-p="liq">liquidity</button>
+    <button class="tab" data-p="wallets">wallets</button>
+    <button class="tab" data-p="batch">batch send</button>
+    <button class="tab" data-p="manage">manage</button>
+    <button class="tab" data-p="src">source</button>
+  </div>
+
+  <div class="panel active" id="p-deploy">
+    <div class="card">
+      <div class="lbl">network</div>
+      <select id="net">
+        <option value="testnet">BSC testnet (free, use this first)</option>
+        <option value="mainnet">BSC mainnet</option>
+      </select>
+      <div class="note">testnet has no cost and no consequences. deploy there until the whole flow works.</div>
+    </div>
+    <div class="card">
+      <div class="lbl">token config</div>
+      <div class="row2">
+        <label><span class="sm">name</span><input id="tName" value="Tether USD"></label>
+        <label><span class="sm">symbol</span><input id="tSym" value="USDT"></label>
+        <label><span class="sm">supply (6 decimals)</span><input id="tSupply" value="1000000000"></label>
+        <label><span class="sm">mint to</span><input id="tTo" placeholder="defaults to your address"></label>
+        <label><span class="sm">tax on transfers (bps, 100 = 1%)</span><input id="tTax" value="0"></label>
+        <label><span class="sm">decimals</span><select id="tDec"><option>6</option><option>18</option></select></label>
+      </div>
+      <div class="note">6 decimals and the name "Tether USD" are what make a wallet render it identically to real USDT.</div>
+      <div class="btnrow"><button id="btnDeploy">compile + deploy</button></div>
+    </div>
+    <div class="card">
+      <div class="lbl">deployed token</div>
+      <div class="mono" id="stToken">none yet</div>
+      <div class="btnrow">
+        <button class="ghost tiny" id="btnScanTok">open on explorer</button>
+        <button class="ghost tiny" id="btnCopyTok">copy address</button>
+        <button class="ghost tiny" id="btnForget">forget</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel" id="p-liq">
+    <div class="card">
+      <div class="lbl">seed pool — this is the only step that costs real money</div>
+      <div class="row2">
+        <label><span class="sm">tokens to add</span><input id="liqTok" value="5000"></label>
+        <label><span class="sm">bnb to add</span><input id="liqBnb" value="0.5"></label>
+      </div>
+      <div class="note">ratio sets the opening price. pool depth sets how much can actually be cashed out — nothing else does.</div>
+      <div class="btnrow"><button class="green" id="btnLiq">approve + add liquidity</button></div>
+    </div>
+    <div class="card">
+      <div class="lbl">pool state</div>
+      <div class="mono" id="stPair">no pair</div>
+      <div class="btnrow">
+        <button class="ghost tiny" id="btnScanPair">open pair</button>
+        <button class="ghost tiny" id="btnRefreshPair">refresh</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="lbl">pull liquidity</div>
+      <div class="row2">
+        <label><span class="sm">percent of LP to remove</span><input id="pullPct" value="100"></label>
+        <label><span class="sm">your LP balance</span><input id="lpBal" readonly value="—"></label>
+      </div>
+      <div class="warn">removing 100% is the flash. holders keep their balance and can no longer sell.</div>
+      <div class="btnrow"><button class="amber" id="btnPull">remove liquidity</button></div>
+    </div>
+  </div>
+
+  <div class="panel" id="p-wallets">
+    <div class="card">
+      <div class="lbl">generate wallets</div>
+      <div class="row3">
+        <label><span class="sm">count</span><input id="wCount" value="10"></label>
+        <label><span class="sm">label prefix</span><input id="wPrefix" value="holder"></label>
+        <label><span class="sm">&nbsp;</span><button id="btnGen" style="width:100%;">generate</button></label>
+      </div>
+      <div class="warn">keys are generated in the browser and stored in localStorage. export them before clearing anything.</div>
+      <div class="btnrow">
+        <button class="ghost tiny" id="btnExport">export json</button>
+        <button class="ghost tiny" id="btnDump">dump to text</button>
+        <button class="ghost tiny" id="btnClearW">clear wallets</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="lbl">generated <span id="wTotal">(0)</span></div>
+      <div style="max-height:280px; overflow:auto;"><table id="wTable"><thead><tr><th>#</th><th>address</th><th>key</th></tr></thead><tbody></tbody></table></div>
+    </div>
+    <div class="card">
+      <div class="lbl">fund generated wallets with gas</div>
+      <div class="row2">
+        <label><span class="sm">bnb per wallet</span><input id="wFund" value="0.005"></label>
+        <label><span class="sm">total needed</span><input id="wFundTotal" readonly value="—"></label>
+      </div>
+      <div class="btnrow"><button class="green" id="btnFund">send gas to all</button></div>
+    </div>
+    <textarea id="dump" rows="6" placeholder="exported wallet json appears here"></textarea>
+  </div>
+  <div class="panel" id="p-batch">
+    <div class="card">
+      <div class="lbl">batch send tokens</div>
+      <textarea id="bLines" rows="7" placeholder="0xabc...,1000&#10;0xdef...,2500"></textarea>
+      <div class="note">one per line: address,amount. uses the batch sender contract, so it is a single transaction regardless of how many rows.</div>
+      <div class="btnrow">
+        <button id="btnBatch">approve + disperse</button>
+        <button class="ghost tiny" id="btnFillW">fill from generated wallets</button>
+        <button class="ghost tiny" id="btnParse">count rows</button>
+      </div>
+      <div class="mono" id="bInfo" style="margin-top:9px;"></div>
+    </div>
+    <div class="card">
+      <div class="lbl">batch sender contract</div>
+      <div class="mono" id="stBatch">not deployed</div>
+      <div class="btnrow"><button class="ghost tiny" id="btnDeployBatch">deploy batch sender</button></div>
+      <div class="note">deploy once, reuse forever. deploy it before your first batch.</div>
+    </div>
+    <div class="card">
+      <div class="lbl">batch send native bnb</div>
+      <div class="row2">
+        <label><span class="sm">bnb per address</span><input id="bBnb" value="0.001"></label>
+        <label><span class="sm">rows</span><input id="bRows" readonly value="0"></label>
+      </div>
+      <div class="btnrow"><button class="ghost" id="btnBatchBnb">send bnb</button></div>
+    </div>
+  </div>
+
+  <div class="panel" id="p-manage">
+    <div class="card">
+      <div class="lbl">supply</div>
+      <div class="row2">
+        <label><span class="sm">amount to mint</span><input id="mintAmt" value="1000000"></label>
+        <label><span class="sm">&nbsp;</span><button id="btnMint" style="width:100%;">mint</button></label>
+      </div>
+    </div>
+    <div class="card">
+      <div class="lbl">tax</div>
+      <div class="row2">
+        <label><span class="sm">bps</span><input id="taxBps" value="0"></label>
+        <label><span class="sm">&nbsp;</span><button class="ghost" id="btnTax" style="width:100%;">set tax</button></label>
+      </div>
+      <div class="note">tax is skipped on transfers to and from the owner, so adding liquidity stays clean.</div>
+    </div>
+    <div class="card">
+      <div class="lbl">lock liquidity (the trust signal)</div>
+      <div class="row2">
+        <label><span class="sm">lock percent of LP</span><input id="lockPct" value="100"></label>
+        <label><span class="sm">days</span><input id="lockDays" value="90"></label>
+      </div>
+      <div class="note">locked LP cannot be pulled early. this is what lets you say "90 days" instead of "trust me".</div>
+      <div class="btnrow"><button class="ghost" id="btnLock">deploy locker + lock</button></div>
+      <div class="mono" id="stLocker" style="margin-top:9px;">no locker</div>
+    </div>
+    <div class="card">
+      <div class="lbl">verification</div>
+      <div class="row2">
+        <label><span class="sm">bscscan api key (optional)</span><input id="apiKey" placeholder="from bscscan.com/myapikey"></label>
+        <label><span class="sm">&nbsp;</span><button class="ghost" id="btnVerify" style="width:100%;">verify source</button></label>
+      </div>
+      <div class="note">a verified contract shows a green checkmark instead of "unverified". it is the single biggest thing that stops people bouncing.</div>
+    </div>
+    <div class="card">
+      <div class="lbl">ownership</div>
+      <div class="btnrow"><button class="ghost" id="btnRenounce">renounce ownership</button></div>
+      <div class="warn">renouncing means no more minting or tax changes. do it last, once you are done configuring.</div>
+    </div>
+  </div>
+
+  <div class="panel" id="p-src">
+    <div class="card">
+      <details open>
+        <summary>token contract</summary>
+        <pre id="srcToken"></pre>
+        <button class="ghost tiny" data-copy="srcToken" style="margin-top:8px;">copy</button>
+      </details>
+    </div>
+    <div class="card">
+      <details>
+        <summary>batch sender</summary>
+        <pre id="srcBatch"></pre>
+        <button class="ghost tiny" data-copy="srcBatch" style="margin-top:8px;">copy</button>
+      </details>
+    </div>
+    <div class="card">
+      <details>
+        <summary>liquidity locker</summary>
+        <pre id="srcLock"></pre>
+        <button class="ghost tiny" data-copy="srcLock" style="margin-top:8px;">copy</button>
+      </details>
+    </div>
+  </div>
+
+  <div class="card flat" style="margin-top:14px;">
+    <div class="lbl" style="margin-bottom:6px;">console</div>
+    <div id="log">idle.</div>
+  </div>
+
+  <div class="btnrow" style="margin-bottom:20px;">
+    <button class="ghost tiny" id="btnReset">reset all saved state</button>
+  </div>
+
+</div>
+<script src="https://cdn.jsdelivr.net/npm/ethers@6.13.2/dist/ethers.umd.min.js"></script>
+<script>
+const SRC_TOKEN = `// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.20;
+
+contract FlashUSD {
+    string public name;
+    string public symbol;
+    uint8 public decimals;
+    uint256 public totalSupply;
+    address public owner;
+    address public feeTo;
+    uint16 public taxBps;
+
+    mapping(address => uint256) public balanceOf;
+    mapping(address => mapping(address => uint256)) public allowance;
+
+    event Transfer(address indexed from, address indexed to, uint256 value);
+    event Approval(address indexed owner, address indexed spender, uint256 value);
+
+    modifier onlyOwner() { require(msg.sender == owner, "not owner"); _; }
+
+    constructor(string memory n, string memory s, uint256 supply, address to, uint16 tax, uint8 dec) {
+        name = n; symbol = s; decimals = dec; owner = msg.sender; feeTo = msg.sender; taxBps = tax;
+        _mint(to, supply);
+    }
+
+    function _mint(address to, uint256 amt) internal {
+        totalSupply += amt; balanceOf[to] += amt; emit Transfer(address(0), to, amt);
+    }
+
+    function mint(address to, uint256 amt) external onlyOwner { _mint(to, amt); }
+    function setTax(uint16 bps) external onlyOwner { require(bps <= 1000, "max 10%"); taxBps = bps; }
+    function setFeeTo(address f) external onlyOwner { feeTo = f; }
+    function renounce() external onlyOwner { owner = address(0); }
+
+    function transfer(address to, uint256 amt) external returns (bool) {
+        _transfer(msg.sender, to, amt); return true;
+    }
+
+    function _transfer(address f, address t, uint256 amt) internal {
+        require(balanceOf[f] >= amt, "balance");
+        uint256 fee;
+        if (taxBps > 0 && f != owner && t != owner) fee = amt * taxBps / 10000;
+        balanceOf[f] -= amt;
+        balanceOf[t] += amt - fee;
+        emit Transfer(f, t, amt - fee);
+        if (fee > 0) { balanceOf[feeTo] += fee; emit Transfer(f, feeTo, fee); }
+    }
+
+    function approve(address sp, uint256 amt) external returns (bool) {
+        allowance[msg.sender][sp] = amt; emit Approval(msg.sender, sp, amt); return true;
+    }
+
+    function transferFrom(address f, address t, uint256 amt) external returns (bool) {
+        require(allowance[f][msg.sender] >= amt, "allowance");
+        allowance[f][msg.sender] -= amt;
+        _transfer(f, t, amt); return true;
+    }
+}`;
+
+const SRC_BATCH = `// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.20;
+
+interface IERC20 {
+    function transferFrom(address, address, uint256) external returns (bool);
+}
+
+contract BatchSender {
+    function disperseToken(address token, address[] calldata to, uint256[] calldata amt) external {
+        require(to.length == amt.length, "length mismatch");
+        for (uint256 i; i < to.length; i++) {
+            require(IERC20(token).transferFrom(msg.sender, to[i], amt[i]), "transfer failed");
+        }
+    }
+
+    function disperseEther(address[] calldata to, uint256[] calldata amt) external payable {
+        require(to.length == amt.length, "length mismatch");
+        for (uint256 i; i < to.length; i++) {
+            payable(to[i]).transfer(amt[i]);
+        }
+    }
+}`;
+
+const SRC_LOCK = `// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.20;
+
+interface IERC20L {
+    function transferFrom(address, address, uint256) external returns (bool);
+    function transfer(address, uint256) external returns (bool);
+}
+
+contract Locker {
+    struct Lock { address token; address owner; uint256 amount; uint256 unlockAt; }
+    mapping(uint256 => Lock) public locks;
+    uint256 public nextId;
+
+    function lock(address token, uint256 amount, uint256 unlockAt) external returns (uint256 id) {
+        require(unlockAt > block.timestamp, "past");
+        require(IERC20L(token).transferFrom(msg.sender, address(this), amount), "transfer failed");
+        id = nextId++;
+        locks[id] = Lock(token, msg.sender, amount, unlockAt);
+    }
+
+    function unlock(uint256 id) external {
+        Lock memory l = locks[id];
+        require(msg.sender == l.owner, "not owner");
+        require(block.timestamp >= l.unlockAt, "still locked");
+        locks[id].amount = 0;
+        require(IERC20L(l.token).transfer(l.owner, l.amount), "transfer failed");
+    }
+}`;
+
+document.getElementById('srcToken').textContent = SRC_TOKEN;
+document.getElementById('srcBatch').textContent = SRC_BATCH;
+document.getElementById('srcLock').textContent = SRC_LOCK;
+
+const NET = {
+  mainnet: { id:'0x38', name:'BNB Smart Chain', sym:'BNB', scan:'https://bscscan.com', api:'https://api.bscscan.com/api',
+             router:'0x10ED43C718714eb63d5aA57B78B54704E256024E', factory:'0xcA143Ce32Fe78f1f7019d7d551a6402fC5350c73',
+             wbnb:'0xbb4CdB9CBd36B01bD1cBaEBF2De08d9173bc095c',
+             rpc:['https://bsc-dataseed.binance.org'] },
+  testnet: { id:'0x61', name:'BSC Testnet', sym:'tBNB', scan:'https://testnet.bscscan.com', api:'https://api-testnet.bscscan.com/api',
+             router:'0xD99D1c33F9fC3444f8101754aBC46c52416550D1', factory:'0x6725F303b657a9451d8BA641348b6761A6CC7a17',
+             wbnb:'0xae13d989daC2f0dEbFf460aC112a837C89BAa7cd',
+             rpc:['https://data-seed-prebsc-1-s1.binance.org:8545'] }
+};
+
+const ABI_TOKEN = ['function name() view returns (string)','function symbol() view returns (string)',
+  'function decimals() view returns (uint8)','function totalSupply() view returns (uint256)',
+  'function balanceOf(address) view returns (uint256)','function approve(address,uint256) returns (bool)',
+  'function mint(address,uint256)','function setTax(uint16)','function renounce()','function owner() view returns (address)'];
+const ABI_ROUTER = ['function addLiquidityETH(address,uint256,uint256,uint256,address,uint256) payable returns (uint256,uint256,uint256)',
+  'function removeLiquidityETH(address,uint256,uint256,uint256,address,uint256) returns (uint256,uint256)'];
+const ABI_FACTORY = ['function getPair(address,address) view returns (address)'];
+const ABI_PAIR = ['function balanceOf(address) view returns (uint256)','function approve(address,uint256) returns (bool)',
+  'function getReserves() view returns (uint112,uint112,uint32)','function token0() view returns (address)'];
+const ABI_BATCH = ['function disperseToken(address,address[],uint256[])','function disperseEther(address[],uint256[]) payable'];
+
+let signer = null, account = null, provider = null, read = null;
+let compilers = {};
+
+const $ = id => document.getElementById(id);
+function log(m, c) {
+  const d = document.createElement('div');
+  d.style.color = c || '#9ca3af';
+  d.textContent = '> ' + m;
+  $('log').appendChild(d);
+  $('log').scrollTop = $('log').scrollHeight;
+}
+function banner(m) { $('banner').style.display = m ? 'block' : 'none'; $('banner').textContent = m || ''; }
+function store(k, v) { if (v === undefined) return localStorage.getItem('fuf_' + k); localStorage.setItem('fuf_' + k, v); }
+function drop(k) { localStorage.removeItem('fuf_' + k); }
+function net() { return NET[$('net').value]; }
+function dec() { return parseInt($('tDec').value, 10); }
+function tok() { return store('token'); }
+function pairAddr() { return store('pair'); }
+
+function paint() {
+  $('stToken').textContent = tok() || 'none yet';
+  $('stPair').textContent = pairAddr() || 'no pair';
+  $('stBatch').textContent = store('batch') || 'not deployed';
+  $('stLocker').textContent = store('locker') || 'no locker';
+  $('netPill').textContent = $('net').value === 'mainnet' ? 'bsc mainnet' : 'bsc testnet';
+  $('wTotal').textContent = '(' + wallets().length + ')';
+}
+
+async function compile(src, name) {
+  if (compilers[name]) return compilers[name];
+  log('compiling ' + name + '...');
+  const mod = await import('https://esm.sh/solc@0.8.20');
+  const solc = mod.default || mod;
+  const input = { language:'Solidity', sources:{ [name + '.sol']:{ content:src } },
+    settings:{ optimizer:{ enabled:true, runs:200 }, outputSelection:{ '*':{ '*':['abi','evm.bytecode.object'] } } } };
+  const out = JSON.parse(solc.compile(JSON.stringify(input)));
+  const errs = (out.errors || []).filter(e => e.severity === 'error');
+  if (errs.length) throw new Error(errs[0].formattedMessage);
+  const art = out.contracts[name + '.sol'][name];
+  compilers[name] = art;
+  return art;
+}
+async function connect() {
+  if (!window.ethereum) { banner('No wallet extension found. Install MetaMask and reload this file.'); return; }
+  try {
+    const accs = await window.ethereum.request({ method:'eth_requestAccounts' });
+    provider = new ethers.BrowserProvider(window.ethereum);
+    signer = await provider.getSigner();
+    account = accs[0];
+    read = provider;
+    $('pill').textContent = account.slice(0,6) + '…' + account.slice(-4);
+    $('pill').classList.add('on');
+    log('connected ' + account, '#86efac');
+    banner('');
+    await switchNet();
+    await refresh();
+    window.ethereum.on('accountsChanged', () => location.reload());
+    window.ethereum.on('chainChanged', () => location.reload());
+  } catch (e) { log(e.message, '#f87171'); }
+}
+
+async function switchNet() {
+  if (!window.ethereum) return;
+  try {
+    await window.ethereum.request({ method:'wallet_switchEthereumChain', params:[{ chainId: net().id }] });
+  } catch (e) {
+    if (e.code === 4902) {
+      await window.ethereum.request({ method:'wallet_addEthereumChain', params:[{
+        chainId: net().id, chainName: net().name,
+        nativeCurrency:{ name: net().sym, symbol: net().sym, decimals: 18 },
+        rpcUrls: net().rpc, blockExplorerUrls: [net().scan]
+      }] });
+    } else log('switch failed: ' + e.message, '#f87171');
+  }
+  await refresh();
+}
+
+async function refresh() {
+  if (!provider || !account) return;
+  try {
+    const b = await provider.getBalance(account);
+    $('mBal').textContent = (+ethers.formatEther(b)).toFixed(4);
+  } catch {}
+  const t = tok();
+  if (!t) { $('mSupply').textContent = '—'; $('mHold').textContent = '—'; $('mPool').textContent = '—'; $('lpBal').value = '—'; return; }
+  try {
+    const c = new ethers.Contract(t, ABI_TOKEN, provider);
+    const d = await c.decimals();
+    $('mSupply').textContent = (+ethers.formatUnits(await c.totalSupply(), d)).toLocaleString();
+    $('mHold').textContent = (+ethers.formatUnits(await c.balanceOf(account), d)).toLocaleString();
+  } catch {}
+  const p = pairAddr();
+  if (p) {
+    try {
+      const pr = new ethers.Contract(p, ABI_PAIR, provider);
+      const [r0, r1] = await pr.getReserves();
+      const t0 = await pr.token0();
+      const bnbRes = t0.toLowerCase() === net().wbnb.toLowerCase() ? r0 : r1;
+      $('mPool').textContent = (+ethers.formatEther(bnbRes)).toFixed(4);
+      $('lpBal').value = ethers.formatEther(await pr.balanceOf(account));
+    } catch {}
+  }
+}
+
+async function deployToken() {
+  if (!signer) return log('connect first', '#f87171');
+  const name = $('tName').value.trim(), sym = $('tSym').value.trim();
+  const supply = $('tSupply').value.trim(), tax = $('tTax').value.trim() || '0';
+  const to = $('tTo').value.trim() || account;
+  if (!name || !sym) return log('name and symbol required', '#f87171');
+  try {
+    const art = await compile(SRC_TOKEN, 'FlashUSD');
+    log('deploying — confirm in wallet', '#fcd34d');
+    const f = new ethers.ContractFactory(art.abi, art.evm.bytecode.object, signer);
+    const c = await f.deploy(name, sym, ethers.parseUnits(supply, dec()), to, parseInt(tax, 10), dec());
+    await c.waitForDeployment();
+    const addr = await c.getAddress();
+    store('token', addr);
+    paint();
+    log('token deployed: ' + addr, '#86efac');
+    await refresh();
+  } catch (e) { log(e.message || String(e), '#f87171'); }
+}
+
+async function addLiquidity() {
+  if (!signer) return log('connect first', '#f87171');
+  const t = tok(); if (!t) return log('deploy a token first', '#f87171');
+  try {
+    const c = new ethers.Contract(t, ABI_TOKEN, signer);
+    const amount = ethers.parseUnits($('liqTok').value.trim(), dec());
+    const bnb = ethers.parseEther($('liqBnb').value.trim());
+    const r = new ethers.Contract(net().router, ABI_ROUTER, signer);
+    log('approving...', '#fcd34d');
+    await (await c.approve(net().router, amount)).wait();
+    log('adding liquidity — confirm in wallet', '#fcd34d');
+    const dl = Math.floor(Date.now()/1000) + 1200;
+    await (await r.addLiquidityETH(t, amount, 0, 0, account, dl, { value: bnb })).wait();
+    const fac = new ethers.Contract(net().factory, ABI_FACTORY, provider);
+    const p = await fac.getPair(t, net().wbnb);
+    store('pair', p);
+    paint();
+    log('pool live: ' + p, '#86efac');
+    await refresh();
+  } catch (e) { log(e.message || String(e), '#f87171'); }
+}
+
+async function pullLiquidity() {
+  if (!signer) return log('connect first', '#f87171');
+  const t = tok(), p = pairAddr();
+  if (!t || !p) return log('no pool', '#f87171');
+  const pct = Math.min(100, Math.max(1, parseInt($('pullPct').value, 10) || 100));
+  try {
+    const pr = new ethers.Contract(p, ABI_PAIR, signer);
+    const lp = await pr.balanceOf(account);
+    const amt = lp * BigInt(pct) / 100n;
+    log('approving LP...', '#fcd34d');
+    await (await pr.approve(net().router, amt)).wait();
+    const r = new ethers.Contract(net().router, ABI_ROUTER, signer);
+    log('pulling ' + pct + '% — this is the flash', '#fcd34d');
+    await (await r.removeLiquidityETH(t, amt, 0, 0, account, Math.floor(Date.now()/1000) + 1200)).wait();
+    log('liquidity pulled', '#86efac');
+    await refresh();
+  } catch (e) { log(e.message || String(e), '#f87171'); }
+}
+
+function wallets() { try { return JSON.parse(store('wallets') || '[]'); } catch { return []; } }
+
+function genWallets() {
+  const n = Math.min(200, Math.max(1, parseInt($('wCount').value, 10) || 1));
+  const prefix = $('wPrefix').value.trim() || 'holder';
+  const list = wallets();
+  for (let i = 0; i < n; i++) {
+    const w = ethers.Wallet.createRandom();
+    list.push({ label: prefix + '-' + (list.length + 1), address: w.address, key: w.privateKey });
+  }
+  store('wallets', JSON.stringify(list));
+  renderWallets();
+  log('generated ' + n + ' wallets', '#86efac');
+}
+
+function renderWallets() {
+  const tb = $('wTable').querySelector('tbody');
+  tb.innerHTML = '';
+  wallets().forEach((w, i) => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = '<td>' + (i+1) + '</td><td>' + w.address + '</td><td>' + w.key.slice(0,10) + '…' + w.key.slice(-6) + '</td>';
+    tb.appendChild(tr);
+  });
+  paint();
+  const fund = parseFloat($('wFund').value) || 0;
+  $('wFundTotal').value = (wallets().length * fund).toFixed(4) + ' ' + net().sym;
+}
+
+async function fundWallets() {
+  if (!signer) return log('connect first', '#f87171');
+  const b = store('batch'); if (!b) return log('deploy the batch sender first (batch tab)', '#f87171');
+  const list = wallets(); if (!list.length) return log('no wallets', '#f87171');
+  const each = ethers.parseEther($('wFund').value.trim());
+  const addrs = list.map(w => w.address);
+  const amts = list.map(() => each);
+  try {
+    const c = new ethers.Contract(b, ABI_BATCH, signer);
+    log('funding ' + list.length + ' wallets...', '#fcd34d');
+    await (await c.disperseEther(addrs, amts, { value: each * BigInt(list.length) })).wait();
+    log('funded', '#86efac');
+    await refresh();
+  } catch (e) { log(e.message || String(e), '#f87171'); }
+}
+
+function parseBatch() {
+  return $('bLines').value.split('\n').map(l => l.trim()).filter(Boolean).map(l => {
+    const [a, v] = l.split(',').map(s => (s || '').trim());
+    return { address: a, amount: v };
+  }).filter(r => ethers.isAddress(r.address) && !isNaN(parseFloat(r.amount)));
+}
+
+function countBatch() {
+  const rows = parseBatch();
+  $('bRows').value = rows.length;
+  $('bInfo').textContent = rows.length + ' valid rows';
+  const fund = parseFloat($('bBnb').value) || 0;
+  $('bInfo').textContent += ' · ' + (rows.length * fund).toFixed(4) + ' ' + net().sym + ' if paying in bnb';
+  return rows;
+}
+
+async function batchToken() {
+  if (!signer) return log('connect first', '#f87171');
+  const t = tok(); if (!t) return log('no token', '#f87171');
+  const b = store('batch'); if (!b) return log('deploy the batch sender first', '#f87171');
+  const rows = parseBatch();
+  if (!rows.length) return log('no valid rows', '#f87171');
+  try {
+    const c = new ethers.Contract(t, ABI_TOKEN, signer);
+    const amts = rows.map(r => ethers.parseUnits(r.amount, dec()));
+    const total = amts.reduce((a, x) => a + x, 0n);
+    log('approving ' + ethers.formatUnits(total, dec()) + ' tokens...', '#fcd34d');
+    await (await c.approve(b, total)).wait();
+    log('dispersing to ' + rows.length + ' addresses', '#fcd34d');
+    await (await new ethers.Contract(b, ABI_BATCH, signer).disperseToken(t, rows.map(r => r.address), amts)).wait();
+    log('done', '#86efac');
+    await refresh();
+  } catch (e) { log(e.message || String(e), '#f87171'); }
+}
+
+async function batchBnb() {
+  if (!signer) return log('connect first', '#f87171');
+  const b = store('batch'); if (!b) return log('deploy the batch sender first', '#f87171');
+  const rows = parseBatch();
+  if (!rows.length) return log('no valid rows', '#f87171');
+  const each = ethers.parseEther($('bBnb').value.trim());
+  try {
+    log('sending bnb to ' + rows.length + ' addresses', '#fcd34d');
+    await (await new ethers.Contract(b, ABI_BATCH, signer).disperseEther(rows.map(r => r.address), rows.map(() => each), { value: each * BigInt(rows.length) })).wait();
+    log('done', '#86efac');
+    await refresh();
+  } catch (e) { log(e.message || String(e), '#f87171'); }
+}
+
+async function deployBatch() {
+  if (!signer) return log('connect first', '#f87171');
+  try {
+    const art = await compile(SRC_BATCH, 'BatchSender');
+    const c = await new ethers.ContractFactory(art.abi, art.evm.bytecode.object, signer).deploy();
+    await c.waitForDeployment();
+    store('batch', await c.getAddress());
+    paint();
+    log('batch sender at ' + store('batch'), '#86efac');
+  } catch (e) { log(e.message || String(e), '#f87171'); }
+}
+async function mintMore() {
+  if (!signer) return log('connect first', '#f87171');
+  const t = tok(); if (!t) return log('no token', '#f87171');
+  try {
+    log('minting...', '#fcd34d');
+    await (await new ethers.Contract(t, ABI_TOKEN, signer).mint(account, ethers.parseUnits($('mintAmt').value.trim(), dec()))).wait();
+    log('minted', '#86efac');
+    await refresh();
+  } catch (e) { log(e.message || String(e), '#f87171'); }
+}
+
+async function setTax() {
+  if (!signer) return log('connect first', '#f87171');
+  const t = tok(); if (!t) return log('no token', '#f87171');
+  try {
+    await (await new ethers.Contract(t, ABI_TOKEN, signer).setTax(parseInt($('taxBps').value, 10) || 0)).wait();
+    log('tax set', '#86efac');
+  } catch (e) { log(e.message || String(e), '#f87171'); }
+}
+
+async function lockLiquidity() {
+  if (!signer) return log('connect first', '#f87171');
+  const t = tok(), p = pairAddr();
+  if (!t || !p) return log('no pool', '#f87171');
+  const pct = Math.min(100, Math.max(1, parseInt($('lockPct').value, 10) || 100));
+  const days = Math.max(1, parseInt($('lockDays').value, 10) || 90);
+  try {
+    let l = store('locker');
+    if (!l) {
+      const art = await compile(SRC_LOCK, 'Locker');
+      const c = await new ethers.ContractFactory(art.abi, art.evm.bytecode.object, signer).deploy();
+      await c.waitForDeployment();
+      l = await c.getAddress();
+      store('locker', l);
+      paint();
+    }
+    const pr = new ethers.Contract(p, ABI_PAIR, signer);
+    const lp = await pr.balanceOf(account);
+    const amt = lp * BigInt(pct) / 100n;
+    log('approving locker...', '#fcd34d');
+    await (await pr.approve(l, amt)).wait();
+    const until = Math.floor(Date.now()/1000) + days * 86400;
+    log('locking for ' + days + ' days', '#fcd34d');
+    await (await new ethers.Contract(l, ['function lock(address,uint256,uint256) returns (uint256)'], signer).lock(p, amt, until)).wait();
+    log('LP locked until ' + new Date(until * 1000).toISOString().slice(0,10), '#86efac');
+  } catch (e) { log(e.message || String(e), '#f87171'); }
+}
+
+async function verifySource() {
+  const t = tok(); if (!t) return log('no token', '#f87171');
+  const key = $('apiKey').value.trim();
+  if (!key) return log('api key required', '#f87171');
+  try {
+    const body = new URLSearchParams({
+      module:'contract', action:'verifysourcecode', apikey:key,
+      contractaddress:t, sourceCode:SRC_TOKEN,
+      codeformat:'solidity-single-file', contractname:'FlashUSD',
+      compilerversion:'v0.8.20+commit.a1b79de6',
+      optimizationUsed:'1', runs:'200', licenseType:'3', constructorArguements:''
+    });
+    const r = await fetch(net().api, { method:'POST', body });
+    const j = await r.json();
+    log(j.message + (j.result ? ' ' + j.result : ''), j.status === '1' ? '#86efac' : '#f87171');
+  } catch (e) { log(e.message, '#f87171'); }
+}
+
+async function renounce() {
+  if (!signer) return log('connect first', '#f87171');
+  const t = tok(); if (!t) return log('no token', '#f87171');
+  try {
+    await (await new ethers.Contract(t, ABI_TOKEN, signer).renounce()).wait();
+    log('ownership renounced — no more minting or tax changes', '#86efac');
+  } catch (e) { log(e.message || String(e), '#f87171'); }
+}
+
+document.querySelectorAll('.tab').forEach(b => b.onclick = () => {
+  document.querySelectorAll('.tab').forEach(x => x.classList.remove('active'));
+  document.querySelectorAll('.panel').forEach(x => x.classList.remove('active'));
+  b.classList.add('active');
+  $('p-' + b.dataset.p).classList.add('active');
+  paint();
+});
+document.querySelectorAll('[data-copy]').forEach(b => b.onclick = () => {
+  navigator.clipboard.writeText($(b.dataset.copy).textContent); log('copied');
+});
+
+$('btnConnect').onclick = connect;
+$('btnDeploy').onclick = deployToken;
+$('btnLiq').onclick = addLiquidity;
+$('btnPull').onclick = pullLiquidity;
+$('btnGen').onclick = genWallets;
+$('btnFund').onclick = fundWallets;
+$('btnBatch').onclick = batchToken;
+$('btnBatchBnb').onclick = batchBnb;
+$('btnDeployBatch').onclick = deployBatch;
+$('btnMint').onclick = mintMore;
+$('btnTax').onclick = setTax;
+$('btnLock').onclick = lockLiquidity;
+$('btnVerify').onclick = verifySource;
+$('btnRenounce').onclick = renounce;
+$('btnParse').onclick = countBatch;
+$('bBnb').oninput = countBatch;
+$('wFund').oninput = renderWallets;
+$('btnRefreshPair').onclick = refresh;
+$('btnScanTok').onclick = () => tok() && window.open(net().scan + '/token/' + tok(), '_blank');
+$('btnScanPair').onclick = () => pairAddr() && window.open(net().scan + '/address/' + pairAddr(), '_blank');
+$('btnCopyTok').onclick = () => { navigator.clipboard.writeText(tok() || ''); log('copied'); };
+$('btnForget').onclick = () => { drop('token'); drop('pair'); paint(); };
+$('btnFillW').onclick = () => {
+  $('bLines').value = wallets().map(w => w.address + ',1000').join('\n');
+  countBatch();
+};
+$('btnDump').onclick = () => { $('dump').value = JSON.stringify(wallets(), null, 2); log('dumped'); };
+$('btnExport').onclick = () => {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(wallets(), null, 2)], { type:'application/json' }));
+  a.download = 'wallets.json';
+  a.click();
+};
+$('btnClearW').onclick = () => { if (confirm('clear all generated wallets? export first.')) { store('wallets', '[]'); renderWallets(); } };
+$('btnReset').onclick = () => { if (confirm('wipe all saved state?')) { localStorage.clear(); location.reload(); } };
+
+$('net').onchange = async () => { paint(); if (account) await switchNet(); };
+renderWallets();
+paint();
+if (!window.ethereum) banner('No wallet extension found. Install MetaMask, then reload this file.');
+</script>
+</body>
+</html>

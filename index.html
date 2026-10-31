@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flash USDT factory</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div class="wrap">
+
+  <div class="topbar">
+    <div>
+      <h1>Flash USDT factory</h1>
+      <div class="sub">deploy &middot; mint &middot; pool &middot; wallets &middot; batches &middot; lock</div>
+    </div>
+    <div class="walletbox">
+      <span id="netPill" class="pill">bsc</span>
+      <span id="pill" class="pill">no wallet</span>
+      <button id="btnConnect" class="tiny">connect</button>
+    </div>
+  </div>
+
+  <div id="banner"></div>
+
+  <div class="metrics">
+    <div class="metric"><div class="k">gas balance</div><div class="v" id="mBal">&mdash;</div></div>
+    <div class="metric"><div class="k">token supply</div><div class="v" id="mSupply">&mdash;</div></div>
+    <div class="metric"><div class="k">pool bnb</div><div class="v" id="mPool">&mdash;</div></div>
+    <div class="metric"><div class="k">your tokens</div><div class="v" id="mHold">&mdash;</div></div>
+  </div>
+
+  <div class="tabs" role="tablist">
+    <button class="tab active" data-p="deploy">deploy</button>
+    <button class="tab" data-p="liq">liquidity</button>
+    <button class="tab" data-p="wallets">wallets</button>
+    <button class="tab" data-p="batch">batch send</button>
+    <button class="tab" data-p="manage">manage</button>
+    <button class="tab" data-p="src">source</button>
+  </div>
+
+  <div class="panel active" id="p-deploy">
+    <div class="card">
+      <div class="lbl">network</div>
+      <select id="net">
+        <option value="testnet">BSC testnet (free, use this first)</option>
+        <option value="mainnet">BSC mainnet</option>
+      </select>
+      <div class="note">testnet has no cost and no consequences. deploy there until the whole flow works.</div>
+    </div>
+    <div class="card">
+      <div class="lbl">token config</div>
+      <div class="row2">
+        <label><span class="sm">name</span><input id="tName" value="Tether USD"></label>
+        <label><span class="sm">symbol</span><input id="tSym" value="USDT"></label>
+        <label><span class="sm">supply</span><input id="tSupply" value="1000000000"></label>
+        <label><span class="sm">mint to</span><input id="tTo" placeholder="defaults to your address"></label>
+        <label><span class="sm">tax on transfers (bps, 100 = 1%)</span><input id="tTax" value="0"></label>
+        <label><span class="sm">decimals</span><select id="tDec"><option>6</option><option>18</option></select></label>
+      </div>
+      <div class="note">6 decimals and the name "Tether USD" are what make a wallet render it identically to real USDT.</div>
+      <div class="btnrow"><button id="btnDeploy">deploy token</button></div>
+    </div>
+    <div class="card">
+      <div class="lbl">deployed token</div>
+      <div class="mono" id="stToken">none yet</div>
+      <div class="btnrow">
+        <button class="ghost tiny" id="btnScanTok">open on explorer</button>
+        <button class="ghost tiny" id="btnCopyTok">copy address</button>
+        <button class="ghost tiny" id="btnForget">forget</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel" id="p-liq">
+    <div class="card">
+      <div class="lbl">seed pool &mdash; the only step that costs real money</div>
+      <div class="row2">
+        <label><span class="sm">tokens to add</span><input id="liqTok" value="5000"></label>
+        <label><span class="sm">bnb to add</span><input id="liqBnb" value="0.5"></label>
+      </div>
+      <div class="note">ratio sets the opening price. pool depth sets how much can actually be cashed out &mdash; nothing else does.</div>
+      <div class="btnrow"><button class="green" id="btnLiq">approve + add liquidity</button></div>
+    </div>
+    <div class="card">
+      <div class="lbl">pool state</div>
+      <div class="mono" id="stPair">no pair</div>
+      <div class="btnrow">
+        <button class="ghost tiny" id="btnScanPair">open pair</button>
+        <button class="ghost tiny" id="btnRefreshPair">refresh</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="lbl">pull liquidity</div>
+      <div class="row2">
+        <label><span class="sm">percent of LP to remove</span><input id="pullPct" value="100"></label>
+        <label><span class="sm">your LP balance</span><input id="lpBal" readonly value="&mdash;"></label>
+      </div>
+      <div class="warn">removing 100% is the flash. holders keep their balance and can no longer sell.</div>
+      <div class="btnrow"><button class="amber" id="btnPull">remove liquidity</button></div>
+    </div>
+  </div>
+
+  <div class="panel" id="p-wallets">
+    <div class="card">
+      <div class="lbl">generate wallets</div>
+      <div class="row3">
+        <label><span class="sm">count</span><input id="wCount" value="10"></label>
+        <label><span class="sm">label prefix</span><input id="wPrefix" value="holder"></label>
+        <label><span class="sm">&nbsp;</span><button id="btnGen" class="full">generate</button></label>
+      </div>
+      <div class="warn">keys are generated in the browser and stored in localStorage. export them before clearing anything.</div>
+      <div class="btnrow">
+        <button class="ghost tiny" id="btnExport">export json</button>
+        <button class="ghost tiny" id="btnDump">dump to text</button>
+        <button class="ghost tiny" id="btnClearW">clear wallets</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="lbl">generated <span id="wTotal">(0)</span></div>
+      <div class="scroll"><table id="wTable"><thead><tr><th>#</th><th>address</th><th>key</th></tr></thead><tbody></tbody></table></div>
+    </div>
+    <div class="card">
+      <div class="lbl">fund generated wallets with gas</div>
+      <div class="row2">
+        <label><span class="sm">bnb per wallet</span><input id="wFund" value="0.005"></label>
+        <label><span class="sm">total needed</span><input id="wFundTotal" readonly value="&mdash;"></label>
+      </div>
+      <div class="btnrow"><button class="green" id="btnFund">send gas to all</button></div>
+    </div>
+    <textarea id="dump" rows="6" placeholder="exported wallet json appears here"></textarea>
+  </div>
+
+  <div class="panel" id="p-batch">
+    <div class="card">
+      <div class="lbl">batch send tokens</div>
+      <textarea id="bLines" rows="7" placeholder="0xabc...,1000&#10;0xdef...,2500"></textarea>
+      <div class="note">one per line: address,amount. uses the batch sender contract, so it is a single transaction regardless of how many rows.</div>
+      <div class="btnrow">
+        <button id="btnBatch">approve + disperse</button>
+        <button class="ghost tiny" id="btnFillW">fill from generated wallets</button>
+        <button class="ghost tiny" id="btnParse">count rows</button>
+      </div>
+      <div class="mono" id="bInfo"></div>
+    </div>
+    <div class="card">
+      <div class="lbl">batch sender contract</div>
+      <div class="mono" id="stBatch">not deployed</div>
+      <div class="btnrow"><button class="ghost tiny" id="btnDeployBatch">deploy batch sender</button></div>
+      <div class="note">deploy once, reuse forever. deploy it before your first batch.</div>
+    </div>
+    <div class="card">
+      <div class="lbl">batch send native bnb</div>
+      <div class="row2">
+        <label><span class="sm">bnb per address</span><input id="bBnb" value="0.001"></label>
+        <label><span class="sm">rows</span><input id="bRows" readonly value="0"></label>
+      </div>
+      <div class="btnrow"><button class="ghost" id="btnBatchBnb">send bnb</button></div>
+    </div>
+  </div>
+
+  <div class="panel" id="p-manage">
+    <div class="card">
+      <div class="lbl">supply</div>
+      <div class="row2">
+        <label><span class="sm">amount to mint</span><input id="mintAmt" value="1000000"></label>
+        <label><span class="sm">&nbsp;</span><button id="btnMint" class="full">mint</button></label>
+      </div>
+    </div>
+    <div class="card">
+      <div class="lbl">tax</div>
+      <div class="row2">
+        <label><span class="sm">bps</span><input id="taxBps" value="0"></label>
+        <label><span class="sm">&nbsp;</span><button class="ghost full" id="btnTax">set tax</button></label>
+      </div>
+      <div class="note">tax is skipped on transfers to and from excluded addresses, so adding liquidity stays clean.</div>
+    </div>
+    <div class="card">
+      <div class="lbl">lock liquidity (the trust signal)</div>
+      <div class="row2">
+        <label><span class="sm">lock percent of LP</span><input id="lockPct" value="100"></label>
+        <label><span class="sm">days</span><input id="lockDays" value="90"></label>
+      </div>
+      <div class="note">locked LP cannot be pulled early. this is what lets you say "90 days" instead of "trust me".</div>
+      <div class="btnrow"><button class="ghost" id="btnLock">deploy locker + lock</button></div>
+      <div class="mono" id="stLocker">no locker</div>
+    </div>
+    <div class="card">
+      <div class="lbl">verification</div>
+      <div class="row2">
+        <label><span class="sm">bscscan api key (optional)</span><input id="apiKey" placeholder="from bscscan.com/myapikey"></label>
+        <label><span class="sm">&nbsp;</span><button class="ghost full" id="btnVerify">verify source</button></label>
+      </div>
+      <div class="note">a verified contract shows a green checkmark instead of "unverified". it is the single biggest thing that stops people bouncing.</div>
+    </div>
+    <div class="card">
+      <div class="lbl">ownership</div>
+      <div class="btnrow"><button class="ghost" id="btnRenounce">renounce ownership</button></div>
+      <div class="warn">renouncing means no more minting or tax changes. do it last, once you are done configuring.</div>
+    </div>
+  </div>
+
+  <div class="panel" id="p-src">
+    <div class="card"><details open><summary>token contract</summary><pre id="srcToken"></pre><button class="ghost tiny copy" data-copy="srcToken">copy</button></details></div>
+    <div class="card"><details><summary>batch sender</summary><pre id="srcBatch"></pre><button class="ghost tiny copy" data-copy="srcBatch">copy</button></details></div>
+    <div class="card"><details><summary>liquidity locker</summary><pre id="srcLock"></pre><button class="ghost tiny copy" data-copy="srcLock">copy</button></details></div>
+  </div>
+
+  <div class="card flat console">
+    <div class="lbl">console <button class="ghost tiny" id="btnClearLog">clear</button></div>
+    <div id="log">idle.</div>
+  </div>
+
+  <div class="btnrow footer">
+    <button class="ghost tiny" id="btnReset">reset all saved state</button>
+  </div>
+
+</div>
+
+<script src="vendor/ethers.umd.min.js"></script>
+<script src="build/artifacts.js"></script>
+<script src="build/sources.js"></script>
+<script src="build/verify.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
