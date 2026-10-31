@@ -1,0 +1,10 @@
+const fs = require('fs');
+const data = fs.readFileSync('build/logo-data.js', 'utf8');
+const uri = /'(data:image\/png;base64,[^']+)'/.exec(data)[1];
+const file = 'flsh.html';
+let html = fs.readFileSync(file, 'utf8');
+const anchor = "const USDT_LOGO = 'assets/usdt-logo.png';";
+if (!html.includes(anchor)) throw new Error('anchor missing');
+html = html.replace(anchor, anchor + "\n/* the same icon embedded, so the wallet still gets a real logo over file:// */\nconst USDT_LOGO_DATA = '" + uri + "';");
+fs.writeFileSync(file, html);
+console.log('flsh.html now ' + html.length + ' chars, embedded png ' + uri.length + ' chars');

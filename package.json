@@ -4,7 +4,8 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "test:oneclick": "node build/oneclick.test.js && node build/oneclick.flsh.test.js"
   },
   "keywords": [],
   "author": "",
@@ -13,5 +14,8 @@
   "dependencies": {
     "ethers": "^6.13.2",
     "solc": "^0.8.20"
+  },
+  "devDependencies": {
+    "jsdom": "^29.1.1"
   }
 }

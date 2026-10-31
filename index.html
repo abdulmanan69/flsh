@@ -24,7 +24,7 @@
   <div id="banner"></div>
 
   <div class="metrics">
-    <div class="metric"><div class="k">gas balance</div><div class="v" id="mBal">&mdash;</div></div>
+    <div class="metric"><div class="k" id="mBalK">gas balance</div><div class="v" id="mBal">&mdash;</div></div>
     <div class="metric"><div class="k">token supply</div><div class="v" id="mSupply">&mdash;</div></div>
     <div class="metric"><div class="k">pool bnb</div><div class="v" id="mPool">&mdash;</div></div>
     <div class="metric"><div class="k">your tokens</div><div class="v" id="mHold">&mdash;</div></div>
@@ -40,13 +40,99 @@
   </div>
 
   <div class="panel active" id="p-deploy">
+    <div class="card oc">
+      <div class="ochead">
+        <img class="oclogo" id="ocLogo" alt="USDT" src="assets/usdt-logo.png">
+        <div>
+          <div class="lbl oc-title">one click &mdash; 5000 USDT into your wallet</div>
+          <div class="ocsub">any evm chain. deploys a Tether USD clone, mints it straight to you, adds it to your wallet with the real logo, seeds a pool and verifies the source. every step is one confirmation in the wallet and nothing else.</div>
+        </div>
+      </div>
+
+      <div class="row2">
+        <label><span class="sm">chain</span><select id="ocNet"></select></label>
+        <label><span class="sm">amount to create</span><input id="ocAmt" value="5000"></label>
+      </div>
+      <div class="hint" id="netHint">deploys on the selected chain and prices the pool against its native coin.</div>
+
+      <div class="row2">
+        <label><span class="sm">token identity</span><select id="ocPreset">
+          <option value="tether">Tether USD (USDT) &mdash; looks identical, gets flagged</option>
+          <option value="bscusd">BSC-USD (BSC-USD) &mdash; same name as the real bsc token</option>
+          <option value="flash">Tether USD (Flash), USDT.f &mdash; no flag at all</option>
+          <option value="custom">custom name + symbol</option>
+        </select></label>
+        <label><span class="sm">transfer tax in bps (100 = 1%)</span><input id="ocTax" value="0"></label>
+      </div>
+      <div class="hint">identity decides what the contract answers to <span class="mono-i">name()</span> and <span class="mono-i">symbol()</span>, and the wallet prints exactly that next to the balance. amount is minted to you alone. decimals are locked at 6, like real USDT. tax is only taken on ordinary transfers and never you or the router, so seeding stays clean.</div>
+      <div class="hint">metamask and its security partners will badge a fresh clone "malicious / impersonates a sensitive asset". that is expected: the address is yours while the name sits on tether. verified source + a listing soften it, and the USDT.f preset removes it because the symbol no longer collides. the badge can also be switched off in metamask &rarr; settings &rarr; security &amp; privacy &rarr; token security alerts.</div>
+
+      <div class="row2 hidden" id="ocCustomRow">
+        <label><span class="sm">name</span><input id="ocName" value="Tether USD" maxlength="32"></label>
+        <label><span class="sm">symbol</span><input id="ocSym" value="USDT" maxlength="11"></label>
+      </div>
+      <div class="hint hidden" id="ocCustomHint">1&ndash;32 plain characters for the name, 1&ndash;11 for the symbol. keep Tether USD / USDT when the goal is a wallet-identical token.</div>
+
+      <div class="row2">
+        <label><span class="sm" id="ocBnbLabel">native into the pool</span><input id="ocBnb" value="0.02"></label>
+        <label><span class="sm">pool deadline in minutes</span><input id="ocDeadline" value="20"></label>
+      </div>
+      <div class="hint">the pool coin is the real money here: it becomes the price. 5000 tokens against 0.02 coin prices them at about 0.000004 coin each. the deadline is how long the pool add stays valid before it expires.</div>
+
+      <div class="row2">
+        <label><span class="sm" id="ocKeyLabel">explorer api key &mdash; verifies the source</span><input id="ocKey" placeholder="optional, from the explorer's apikey page"></label>
+        <label><span class="sm">lock for (days)</span><input id="ocLockDays" value="90" disabled></label>
+      </div>
+      <div class="hint">the api key is only used to submit the source to the block explorer so the contract gets its green check. it stays in this browser. the lock days only apply when the LP lock is ticked below.</div>
+
+      <div class="chkrow">
+        <label class="chk"><input type="checkbox" id="ocPool" checked> seed a pool</label>
+        <label class="chk"><input type="checkbox" id="ocWatch" checked> add to my wallet automatically</label>
+        <label class="chk"><input type="checkbox" id="ocVerify" checked> verify source</label>
+        <label class="chk"><input type="checkbox" id="ocLock"> lock the LP</label>
+      </div>
+      <div class="hint">pool = a price and swaps. wallet = the coin appears in metamask by itself, with the logo, no searching for the address. verify = a green check instead of "unverified" on the explorer. lock = the LP cannot be pulled before the date, which is the first thing a buyer looks for, and it needs the pool.</div>
+
+      <label class="chk"><input type="checkbox" id="ocAuto" checked> keep the coin in my wallet on every visit</label>
+      <div class="hint">wallets drop tokens when the account changes, the extension resets or the row is removed. with this on, the coin is quietly put back the moment you connect or switch chain, so it is simply there without doing anything. turn it off and the add only happens once.</div>
+
+      <div class="hint hidden" id="ocLockHint">100% of the LP is locked, so the whole pool stays put until the date. the locker is a separate contract, the token itself stays free.</div>
+
+      <div class="ocsay" id="ocSay">connect a wallet to see the exact plan and cost.</div>
+      <div class="btnrow"><button class="ghost tiny" id="btnFit">fit the pool to my balance</button></div>
+
+      <div class="btnrow"><button class="green full" id="btnOneClick">create 5000 USDT now</button></div>
+      <ol class="steps" id="ocSteps">
+        <li id="oc1">switch the wallet to BSC mainnet</li>
+        <li id="oc2">deploy the token, 6 decimals</li>
+        <li id="oc3">mint the amount straight into your wallet</li>
+        <li id="oc4">add the token and its logo to the wallet</li>
+        <li id="oc5">seed the pool</li>
+        <li id="oc6">verify the source on bscscan</li>
+        <li id="oc7">lock the LP</li>
+      </ol>
+      <div class="ocdone" id="ocDone">
+        <div class="rowtok">
+          <img class="toklogo" id="ocDoneLogo" alt="USDT" src="assets/usdt-logo.png">
+          <div class="toktxt">
+            <div class="tokname" id="ocDoneName">Tether USD</div>
+            <div class="toksym" id="ocDoneSym">USDT &middot; 6 decimals</div>
+          </div>
+          <div class="tokbal"><b id="ocDoneAmt">5,000</b> <span id="ocDoneSym2">USDT</span></div>
+        </div>
+        <div class="mono" id="ocDoneAddr"></div>
+        <div class="btnrow">
+          <button class="ghost tiny" id="btnOcScan">open on bscscan</button>
+          <button class="ghost tiny" id="btnOcCopy">copy address</button>
+          <button class="ghost tiny" id="btnOcAgain">create another</button>
+        </div>
+      </div>
+      <div class="note">each step is one wallet confirmation and nothing else. untick a step and it is skipped, so an unticked pool still leaves you the full amount as a plain balance.</div>
+    </div>
     <div class="card">
       <div class="lbl">network</div>
-      <select id="net">
-        <option value="testnet">BSC testnet (free, use this first)</option>
-        <option value="mainnet">BSC mainnet</option>
-      </select>
-      <div class="note">testnet has no cost and no consequences. deploy there until the whole flow works.</div>
+      <select id="net"></select>
+      <div class="note" id="netNote">testnets cost nothing, so try one first. the one-click card above uses this same chain.</div>
     </div>
     <div class="card">
       <div class="lbl">token config</div>
@@ -63,12 +149,24 @@
     </div>
     <div class="card">
       <div class="lbl">deployed token</div>
+      <div class="rowtok hidden" id="tokRow">
+        <img class="toklogo" alt="" src="assets/usdt-logo.png">
+        <div class="toktxt">
+          <div class="tokname" id="tokName">&mdash;</div>
+          <div class="toksym" id="tokSym">&mdash;</div>
+        </div>
+        <div class="tokbal"><b id="tokBal">&mdash;</b></div>
+      </div>
       <div class="mono" id="stToken">none yet</div>
       <div class="btnrow">
+        <button class="ghost tiny" id="btnWatch">add token + logo to wallet</button>
+        <button class="ghost tiny" id="btnKit">listing kit</button>
         <button class="ghost tiny" id="btnScanTok">open on explorer</button>
         <button class="ghost tiny" id="btnCopyTok">copy address</button>
         <button class="ghost tiny" id="btnForget">forget</button>
       </div>
+      <div class="note" id="stLogo">the wallet row shows the tether logo because the add carries the icon. press the button above any time to re-attach it.</div>
+      <div class="note" id="stVerify">not verified yet &mdash; verification is what turns "unverified" into a green check on the explorer.</div>
     </div>
   </div>
 
@@ -218,6 +316,7 @@
 </div>
 
 <script src="vendor/ethers.umd.min.js"></script>
+<script src="build/logo-data.js"></script>
 <script src="build/artifacts.js"></script>
 <script src="build/sources.js"></script>
 <script src="build/verify.js"></script>
